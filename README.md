@@ -62,4 +62,8 @@ Screens designed in UX Pilot. The prototype and design system are written in pla
 
 ## Author
 
-Your name · Your college · Internship task: Mobile food delivery app UI
+Shamayita Ghosh
+Future Institute of Engineering and Management
+Internship task: Mobile food-delivery app ui
+
+
