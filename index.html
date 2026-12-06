@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plateful – Food delivery prototype</title>
+<style>
+:root{--bg:#FFF8F2;--card:#fff;--ink:#1A1512;--mute:#8a817a;--accent:#FF5A1F;--accent-soft:#FFEDE5;--green:#1E7A55;--green-soft:#E6F4EC;--line:#efe6df;
+--r-s:10px;--r-m:16px;--r-l:24px;--sp:8px;--shadow:0 6px 18px rgba(26,21,18,.07);--font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font);background:#ece5de;color:var(--ink);min-height:100vh;display:flex;justify-content:center}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{width:100%;max-width:390px;height:100vh;max-height:844px;margin:auto;background:var(--bg);position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.18)}
+@media(min-width:420px){.app{border-radius:36px}}
+.screen{position:absolute;inset:0;overflow-y:auto;padding:20px 20px 110px;transform:translateX(100%);opacity:0;pointer-events:none;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.screen.active{transform:none;opacity:1;pointer-events:auto}
+.screen.left{transform:translateX(-30%)}
+h1{font-size:26px;letter-spacing:-.02em}h2{font-size:17px}
+.sub{color:var(--mute);font-size:13px}
+/* components */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;border-radius:var(--r-m);font-weight:700;background:var(--accent);color:#fff;box-shadow:0 8px 18px rgba(255,90,31,.3);transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn.dark{background:var(--ink);box-shadow:none}
+.btn.ghost{background:none;color:var(--accent);box-shadow:none;width:auto;padding:8px}
+.icon-btn{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--shadow);display:grid;place-items:center;font-size:16px;transition:transform .12s}
+.icon-btn:active{transform:scale(.9)}
+.chip{padding:9px 14px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:13px;white-space:nowrap;transition:.2s}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pill{display:inline-flex;gap:4px;align-items:center;padding:5px 9px;border-radius:99px;background:#fff7f1;font-size:12px;font-weight:600}
+.pill.g{background:var(--green-soft);color:var(--green)}
+.card{background:var(--card);border-radius:var(--r-l);box-shadow:var(--shadow);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px}.sb{justify-content:space-between}
+.thumb{width:72px;height:72px;border-radius:var(--r-m);display:grid;place-items:center;font-size:34px;flex:none}
+.stepper{display:flex;align-items:center;gap:10px;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:3px;font-weight:700;font-size:14px}
+.stepper button{width:26px;height:26px;border-radius:50%;font-size:16px;color:var(--accent)}
+.stepper button:active{background:#fff}
+.stepper span{min-width:14px;text-align:center;display:inline-block}
+.bump{animation:bump .25s}
+@keyframes bump{50%{transform:scale(1.25)}}
+.add{background:var(--accent);color:#fff;padding:9px 16px;border-radius:99px;font-weight:700;font-size:13px}
+.add:active{transform:scale(.94)}
+.heart{transition:transform .2s}.heart.on{color:var(--accent);transform:scale(1.2)}
+.nav{position:absolute;left:0;right:0;bottom:0;background:#fff;display:flex;justify-content:space-around;padding:10px 0 16px;border-top:1px solid var(--line);z-index:5}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);font-size:11px}
+.nav button i{font-style:normal;font-size:20px}.nav .on{color:var(--accent);font-weight:700}
+.bar{position:absolute;left:20px;right:20px;bottom:20px;z-index:6}
+.sheet-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0;font-size:14px}
+.sheet-row.total{font-weight:800;font-size:17px;border-top:1px dashed var(--line);margin-top:6px;padding-top:12px}
+.opt{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:var(--r-m);background:#fff;width:100%;text-align:left;margin-bottom:8px;transition:.15s}
+.opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}.opt.on .dot{border:5px solid var(--accent);background:#fff}
+.dots{display:flex;gap:6px}.dots b{width:7px;height:7px;border-radius:9px;background:#ddd;transition:.3s}.dots b.on{width:22px;background:var(--accent)}
+.toast{position:absolute;top:16px;left:50%;transform:translate(-50%,-80px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:99px;font-size:13px;z-index:20;transition:transform .3s}
+.toast.show{transform:translate(-50%,0)}
+.hero{height:200px;border-radius:var(--r-l);display:grid;place-items:center;font-size:84px;background:linear-gradient(135deg,#ffd9bf,#ffb48a)}
+.check{width:96px;height:96px;border-radius:50%;background:var(--green);color:#fff;font-size:48px;display:grid;place-items:center;margin:60px auto 24px;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(0)}}
+.track{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:14px}.track i{display:block;height:100%;width:8%;background:var(--accent);transition:width 4s linear}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<div class="toast" id="toast"></div>
+
+<!-- ONBOARDING -->
+<section class="screen" id="onb">
+  <div class="row sb"><b style="font-size:18px">🟠 Plateful</b><button class="ghost btn" style="color:var(--mute)" onclick="go('home')">Skip</button></div>
+  <div class="hero" id="onbHero" style="margin-top:20px;height:300px;font-size:120px">🍝</div>
+  <h1 id="onbT" style="margin-top:24px">Discover local favourites</h1>
+  <p class="sub" id="onbD" style="margin-top:8px;font-size:15px;line-height:1.5">Hand-picked restaurants near you, rated by people who actually eat there.</p>
+  <div class="bar">
+    <div class="row sb" style="margin-bottom:16px"><div class="dots" id="onbDots"><b class="on"></b><b></b><b></b></div><span class="sub" id="onbStep">Step 1 of 3</span></div>
+    <button class="btn" id="onbNext" onclick="onbNext()">Next →</button>
+    <div class="row" style="justify-content:center;margin-top:8px"><span class="sub">Already have an account?</span><button class="btn ghost" onclick="go('home')">Log in</button></div>
+  </div>
+</section>
+
+<!-- HOME -->
+<section class="screen" id="home">
+  <div class="row sb"><div><div class="sub">Deliver to</div><b>Lower East Side ⌄</b></div><button class="icon-btn" onclick="toast('No new notifications')">🔔</button></div>
+  <div class="row" style="margin-top:16px"><input id="q" placeholder="Search dishes or restaurants" oninput="renderList()" style="flex:1;min-width:0;padding:14px;border-radius:var(--r-m);border:1px solid var(--line);font:inherit;background:#fff"><button class="icon-btn" style="background:var(--ink);color:#fff;border-radius:var(--r-m);width:48px;height:48px" onclick="toast('Filters coming soon')">⚙</button></div>
+  <div class="row" id="chips" style="margin:16px -20px 0;padding:0 20px;overflow-x:auto"></div>
+  <div class="row sb" style="margin-top:22px"><h2>Featured today</h2><span class="sub">Top rated</span></div>
+  <div class="card" id="feat" style="margin-top:12px;cursor:pointer" onclick="openRest('nonna')"></div>
+  <div class="row sb" style="margin-top:24px"><h2>All restaurants</h2><span class="sub" id="cnt"></span></div>
+  <div id="list" style="margin-top:12px;display:grid;gap:12px"></div>
+</section>
+
+<!-- MENU -->
+<section class="screen" id="menu" style="padding-top:0">
+  <div class="hero" style="border-radius:0 0 var(--r-l) var(--r-l);margin:0 -20px;height:200px;position:relative">🍝
+    <button class="icon-btn" style="position:absolute;top:16px;left:16px" onclick="back()">←</button>
+    <button class="icon-btn heart" id="fav" style="position:absolute;top:16px;right:16px" onclick="toggleFav()">♡</button>
+  </div>
+  <h1 style="margin-top:18px">Nonna's Kitchen</h1><p class="sub" style="margin-top:4px">Italian · Pasta &amp; wood-fired pizza</p>
+  <div class="row" style="margin-top:12px"><span class="pill g">★ 4.8 · 2.1k ratings</span><span class="pill">20–30 min</span><span class="pill">₹40</span></div>
+  <div class="pill" style="margin-top:12px;background:var(--accent-soft);color:var(--accent);width:100%;padding:12px">🏷 Free delivery on orders over ₹500</div>
+  <div class="row" id="tabs" style="margin-top:18px;gap:18px;border-bottom:1px solid var(--line)"></div>
+  <div id="items"></div>
+  <div class="bar" id="cartBar" style="display:none"><button class="btn dark sb" onclick="go('cart')"><span class="row" style="gap:12px"><b id="cartN" style="background:var(--accent);padding:6px 11px;border-radius:var(--r-s)">0</b>View cart</span><b id="cartT"></b></button></div>
+</section>
+
+<!-- CART -->
+<section class="screen" id="cart">
+  <div class="row sb"><button class="icon-btn" onclick="back()">←</button><h2>Your cart</h2><button class="btn ghost" onclick="clearCart()">Clear</button></div>
+  <p class="sub" style="margin-top:16px">Nonna's Kitchen · Delivering to 245 Eldridge St, Apt 4B</p>
+  <div id="cartItems" style="margin-top:12px"></div>
+  <h2 style="margin:18px 0 10px">Delivery</h2>
+  <button class="opt on" data-d="std" onclick="setDel('std')"><span class="dot"></span><span style="flex:1"><b>Standard</b><br><span class="sub">25–35 min</span></span><b id="dStd"></b></button>
+  <button class="opt" data-d="sch" onclick="setDel('sch')"><span class="dot"></span><span style="flex:1"><b>Scheduled</b><br><span class="sub">Choose a time slot</span></span><b id="dSch"></b></button>
+  <div class="row" style="margin:14px 0"><input id="promo" placeholder="Promo code (try PLATE10)" style="flex:1;min-width:0;padding:14px;border-radius:var(--r-m);border:1px dashed #d8c9bd;font:inherit;background:#fff"><button class="btn" style="width:auto;padding:14px 20px" onclick="applyPromo()">Apply</button></div>
+  <div class="card" style="padding:14px 16px" id="cartSum"></div>
+  <div class="bar"><button class="btn" id="coBtn" onclick="go('checkout')"></button></div>
+</section>
+
+<!-- CHECKOUT -->
+<section class="screen" id="checkout">
+  <div class="row sb"><button class="icon-btn" onclick="back()">←</button><h2>Checkout</h2><span style="width:40px"></span></div>
+  <div class="row sb" style="margin:20px 0 8px"><h2>Delivery address</h2><button class="btn ghost" onclick="toast('Address editing coming soon')">Change</button></div>
+  <div class="card" style="padding:14px 16px"><b>🏠 Home</b><br><span class="sub">245 Eldridge St, Apt 4B · New York</span></div>
+  <h2 style="margin:20px 0 8px">Delivery time</h2>
+  <div class="row"><button class="opt on" data-t="asap" style="margin:0" onclick="pick(this,'t')"><span class="dot"></span><span><b>ASAP</b><br><span class="sub">25–35 min</span></span></button><button class="opt" data-t="sch" style="margin:0" onclick="pick(this,'t')"><span class="dot"></span><span><b>Schedule</b><br><span class="sub">Pick a time</span></span></button></div>
+  <h2 style="margin:20px 0 8px">Payment</h2>
+  <button class="opt on" data-p="v" onclick="pick(this,'p')"><span class="dot"></span><span style="flex:1"><b>Visa •••• 4242</b><br><span class="sub">Expires 08/27</span></span></button>
+  <button class="opt" data-p="a" onclick="pick(this,'p')"><span class="dot"></span><b>Apple Pay</b></button>
+  <button class="opt" data-p="c" onclick="pick(this,'p')"><span class="dot"></span><b>Cash on delivery</b></button>
+  <div class="row sb" style="margin:14px 0 8px"><h2>Add a tip</h2><span class="sub">100% goes to your courier</span></div>
+  <div class="row" id="tips"></div>
+  <div class="card" style="padding:14px 16px;margin-top:20px" id="coSum"></div>
+  <div class="bar"><button class="btn" id="placeBtn" onclick="place()"></button></div>
+</section>
+
+<!-- DONE -->
+<section class="screen" id="done">
+  <div class="check">✓</div>
+  <h1 style="text-align:center">Order placed</h1>
+  <p class="sub" style="text-align:center;margin-top:8px;font-size:15px">Nonna's Kitchen is preparing your food.<br>Arriving in 25–35 min.</p>
+  <div class="track"><i id="prog"></i></div>
+  <div class="card" style="padding:14px 16px;margin-top:28px" id="doneSum"></div>
+  <div class="bar"><button class="btn" onclick="reset()">Back to home</button></div>
+</section>
+
+<nav class="nav" id="nav" style="display:none">
+  <button class="on" onclick="go('home')"><i>⌂</i>Home</button>
+  <button onclick="toast('Search – not in prototype')"><i>⌕</i>Search</button>
+  <button onclick="go('cart')"><i>🧾</i>Orders</button>
+  <button onclick="toast('Saved – not in prototype')"><i>♡</i>Saved</button>
+  <button onclick="toast('Profile – not in prototype')"><i>☺</i>Profile</button>
+</nav>
+</div>
+
+<script>
+const $=id=>document.getElementById(id),m=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const REST=[
+ {id:'nonna',n:"Nonna's Kitchen",c:'Italian',d:'Pasta & wood-fired pizza',r:4.8,t:'20–30 min',f:'₹40',e:'🍝',bg:'#ffd9bf'},
+ {id:'sakura',n:'Sakura Bowl',c:'Japanese',d:'Donburi & sushi',r:4.6,t:'25–35 min',f:'Free delivery',e:'🍣',bg:'#ffe3e3'},
+ {id:'smash',n:'Smash Lab',c:'Burgers',d:'Smashed & stacked',r:4.7,t:'15–25 min',f:'₹60 fee',e:'🍔',bg:'#ffe9b8'},
+ {id:'green',n:'Green Bloom',c:'Healthy',d:'Bowls & cold-pressed',r:4.5,t:'20 min',f:'Free delivery',e:'🥗',bg:'#d9f2e0'}];
+const MENU=[
+ {id:'tag',cat:'Pasta',n:'Truffle Tagliatelle',d:'Fresh egg pasta, black truffle, aged parmesan',p:450,e:'🍝',pick:1},
+ {id:'piz',cat:'Pizza',n:'Margherita Pizza',d:'San Marzano tomato, fior di latte, fresh basil',p:350,e:'🍕'},
+ {id:'bur',cat:'Salads',n:'Burrata Salad',d:'Heirloom tomatoes, basil oil, toasted sourdough',p:320,e:'🥗'},
+ {id:'tir',cat:'Desserts',n:'Tiramisu',d:'Espresso-soaked savoiardi, mascarpone cream, cocoa',p:220,e:'🍰'}];
+let cart={tag:1,piz:2},tip=20,del='std',promo=0,hist=['onb'],cur='onb',onb=0,fav=false,cat='All';
+const ONB=[['🍝','Discover local favourites','Hand-picked restaurants near you, rated by people who actually eat there.'],
+ ['🛵','Fast, tracked delivery','Watch your order move from the kitchen to your door in real time.'],
+ ['🎟','Save on every order','Free delivery over ₹500, plus promo codes for regulars.']];
+/* navigation */
+function go(id,isBack){if(id===cur)return;const o=$(cur),n=$(id);o.classList.remove('active');if(!isBack)o.classList.add('left');n.classList.remove('left');n.classList.add('active');
+ if(!isBack)hist.push(id);cur=id;$('nav').style.display=id==='home'?'flex':'none';if(id==='cart')renderCart();if(id==='checkout')renderCo();if(id==='menu')renderMenu();
+ if(id==='done'){setTimeout(()=>$('prog').style.width='100%',100)}}
+function back(){hist.pop();go(hist[hist.length-1],true)}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1800)}
+/* onboarding */
+function onbNext(){if(onb==2){go('home');return}onb++;drawOnb()}
+function drawOnb(){const[e,t,d]=ONB[onb];$('onbHero').textContent=e;$('onbT').textContent=t;$('onbD').textContent=d;$('onbStep').textContent=`Step ${onb+1} of 3`;
+ [...$('onbDots').children].forEach((b,i)=>b.classList.toggle('on',i==onb));$('onbNext').textContent=onb==2?'Get started →':'Next →'}
+/* home */
+function renderChips(){const cs=['All','Italian','Japanese','Burgers','Healthy'];$('chips').innerHTML=cs.map(c=>`<button class="chip ${c==cat?'on':''}" onclick="cat='${c}';renderChips();renderList()">${c}</button>`).join('')}
+function renderList(){const q=$('q').value.toLowerCase();const L=REST.filter(r=>r.id!=='nonna'&&(cat=='All'||r.c==cat)&&(r.n+r.c+r.d).toLowerCase().includes(q));
+ $('cnt').textContent=L.length+' nearby';
+ $('list').innerHTML=L.map(r=>`<div class="card row" style="padding:10px;cursor:pointer" onclick="toast('Only Nonna\\'s Kitchen has a full menu')"><div class="thumb" style="background:${r.bg}">${r.e}</div><div style="flex:1"><b>${r.n}</b><div class="sub">${r.c} · ${r.d}</div><div class="row" style="gap:8px;margin-top:8px;font-size:12px"><span style="color:var(--green);font-weight:700">★ ${r.r}</span><span>${r.t}</span><span style="color:var(--accent);font-weight:600">${r.f}</span></div></div></div>`).join('')||'<p class="sub">No matches. Try another cuisine or clear the search.</p>';
+ const f=REST[0];$('feat').innerHTML=`<div class="hero" style="border-radius:0;height:150px;background:${f.bg}">${f.e}</div><div style="padding:14px 16px"><b style="font-size:18px">${f.n}</b><div class="sub" style="margin:4px 0 10px">${f.c} · ${f.d} · ₹₹</div><div class="row" style="gap:8px"><span class="pill g">★ ${f.r}</span><span class="pill">${f.t}</span><span class="pill">${f.f}</span></div></div>`}
+function openRest(){go('menu')}
+function toggleFav(){fav=!fav;const h=$('fav');h.textContent=fav?'♥':'♡';h.classList.toggle('on',fav);toast(fav?'Saved to favourites':'Removed from favourites')}
+/* menu */
+function renderMenu(){const cats=['Pasta','Pizza','Salads','Desserts'];
+ $('tabs').innerHTML=cats.map(c=>`<button class="chip" style="border:0;background:none;padding:10px 0;border-bottom:2px solid ${c==cat2?'var(--accent)':'transparent'};font-weight:${c==cat2?800:500}" onclick="cat2='${c}';document.getElementById('sec-${c}').scrollIntoView({behavior:'smooth',block:'start'});renderMenu()">${c}</button>`).join('');
+ $('items').innerHTML=cats.map(c=>`<h2 id="sec-${c}" style="margin:22px 0 12px">${c}</h2>`+MENU.filter(i=>i.cat==c).map(i=>`<div class="row" style="align-items:flex-start"><div class="thumb" style="background:var(--accent-soft)">${i.e}</div><div style="flex:1">${i.pick?'<span class="pill g" style="font-size:10px;padding:3px 7px">Chef\'s pick</span>':''}<b style="display:block;margin-top:2px">${i.n}</b><div class="sub" style="margin:2px 0 8px">${i.d}</div><div class="row sb"><b>${m(i.p)}</b>${ctl(i.id)}</div></div></div>`).join('')).join('');
+ cartBar()}
+let cat2='Pasta';
+function ctl(id){const q=cart[id]||0;return q?`<div class="stepper"><button aria-label="Remove one" onclick="chg('${id}',-1)">−</button><span>${q}</span><button aria-label="Add one" onclick="chg('${id}',1)">+</button></div>`:`<button class="add" onclick="chg('${id}',1)">+ Add</button>`}
+function chg(id,d){cart[id]=Math.max(0,(cart[id]||0)+d);if(!cart[id])delete cart[id];if(cur==='cart')renderCart();else renderMenu();
+ const b=$('cartN');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
+function sub(){return MENU.reduce((s,i)=>s+(cart[i.id]||0)*i.p,0)}
+function qty(){return Object.values(cart).reduce((a,b)=>a+b,0)}
+function cartBar(){const n=qty();$('cartBar').style.display=n?'block':'none';$('cartN').textContent=n;$('cartT').textContent=m(sub())+' →'}
+/* totals */
+function fees(){const s=sub(),free=s>=500,dl=s==0?0:free?0:del=='sch'?60:40,sv=Math.round(s*.08),disc=promo?Math.round(s*.1):0;return{s,free,dl,sv,disc}}
+function lines(withTip){const f=fees(),t=withTip?tip:0,total=f.s+f.dl+f.sv-f.disc+t;
+ return{total,html:`<div class="sheet-row"><span>Subtotal</span><span>${m(f.s)}</span></div><div class="sheet-row"><span>Delivery fee${f.free&&f.s?' <span class="pill g">Free over ₹500</span>':''}</span><span>${m(f.dl)}</span></div><div class="sheet-row"><span>Service fee (8%)</span><span>${m(f.sv)}</span></div>${f.disc?`<div class="sheet-row" style="color:var(--green)"><span>Promo PLATE10</span><span>−${m(f.disc)}</span></div>`:''}${withTip?`<div class="sheet-row"><span>Tip</span><span>${m(tip)}</span></div>`:''}<div class="sheet-row total"><span>Total</span><span>${m(total)}</span></div>`}}
+/* cart */
+function renderCart(){const n=qty();
+ $('cartItems').innerHTML=n?MENU.filter(i=>cart[i.id]).map(i=>`<div class="card row" style="padding:10px;margin-bottom:10px"><div class="thumb" style="background:var(--accent-soft);width:60px;height:60px;font-size:28px">${i.e}</div><div style="flex:1"><b>${i.n}</b><div class="sub">${m(i.p)} each</div></div><div style="text-align:right"><b>${m(i.p*cart[i.id])}</b><div style="margin-top:6px">${ctl(i.id)}</div></div></div>`).join(''):'<div class="card" style="padding:28px;text-align:center"><div style="font-size:40px">🛒</div><b>Your cart is empty</b><p class="sub" style="margin:6px 0 14px">Add a dish from Nonna\'s Kitchen to get started.</p><button class="btn" onclick="go(\'menu\')">Browse menu</button></div>';
+ const f=fees();$('dStd').textContent=m(f.s>=500?0:40);$('dSch').textContent=m(f.s>=500?0:60);
+ const L=lines(false);$('cartSum').innerHTML=L.html;const b=$('coBtn');b.textContent=`Checkout · ${m(L.total)}`;b.disabled=!n;b.style.opacity=n?1:.4;b.style.pointerEvents=n?'auto':'none'}
+function clearCart(){cart={};renderCart();toast('Cart cleared')}
+function setDel(d){del=d;document.querySelectorAll('[data-d]').forEach(e=>e.classList.toggle('on',e.dataset.d==d));renderCart()}
+function applyPromo(){if($('promo').value.trim().toUpperCase()=='PLATE10'){promo=1;toast('PLATE10 applied: 10% off');renderCart()}else toast('Code not valid. Try PLATE10')}
+/* checkout */
+function renderCo(){const tp=[0,20,50,'15%'];$('tips').innerHTML=tp.map(t=>{const v=t==='15%'?Math.round(sub()*.15):t;return`<button class="chip ${v==tip?'on':''}" style="flex:1;padding:12px 0;text-align:center" onclick="tip=${v};renderCo()">${t==='15%'?'15%':'₹'+t}</button>`}).join('');
+ const L=lines(true);$('coSum').innerHTML=`<div class="sheet-row sb"><b>Order summary</b><span class="sub">${qty()} item${qty()==1?'':'s'}</span></div>`+L.html;$('placeBtn').textContent=`Place order · ${m(L.total)}`}
+function pick(el,k){el.parentElement.querySelectorAll('[data-'+k+']').forEach(e=>e.classList.remove('on'));el.classList.add('on')}
+function place(){const L=lines(true);$('doneSum').innerHTML=`<div class="sheet-row"><span>${qty()} items</span><span></span></div>`+L.html;go('done')}
+function reset(){cart={};tip=20;promo=0;hist=['home'];$('prog').style.width='8%';go('home',true)}
+/* init */
+renderChips();renderList();drawOnb();$('onb').classList.add('active');
+</script>
+</body>
+</html>
